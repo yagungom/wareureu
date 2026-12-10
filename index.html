@@ -16,7 +16,9 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/fx.css">
   <script type="module" src="js/main.js"></script>
+  <script type="module" src="js/fx.js"></script>
   <!-- 방문 통계 (Vercel Web Analytics: 쿠키 없음, 같은 도메인에서만 불러옴) -->
   <script defer src="/_vercel/insights/script.js"></script>
 </head>
@@ -31,7 +33,7 @@
         <div class="title-wrap">
           <div class="logo">
             <h1><span class="l1">와르르</span><span class="l2">캐치!</span></h1>
-            <p class="tagline">하늘에서 떨어지는 친구들을<br>온 가족이 함께 잡아요</p>
+            <p class="tagline" data-rotate="손을 쭉 뻗어서\n*톡톡* 잡아요|놓치지 말고\n*끝까지* 잡아요|최대 *6명*이\n다 같이 놀아요">하늘에서 떨어지는 친구들을<br>온 가족이 함께 잡아요</p>
           </div>
           <form id="start-form" class="card start-card" novalidate autocomplete="off">
             <label for="team" class="lbl">팀 이름 <small>(실명 대신 별명으로!)</small></label>
@@ -134,13 +136,13 @@
             <div class="res-title">게임 끝!</div>
             <div class="res-team" id="res-team"></div>
             <div class="res-stage" id="res-stage"></div>
-            <div class="res-score" id="res-score">0</div>
+            <div class="res-score" id="res-score" data-countup>0</div>
             <ul class="res-break">
-              <li><span>🎯 잡은 친구</span><b id="res-catch"></b></li>
+              <li><span>🎯 잡은 친구</span><b id="res-catch" data-countup></b></li>
               <li><span>😢 놓친 친구</span><b id="res-miss"></b></li>
-              <li><span>⏱️ 버틴 시간</span><b id="res-time"></b></li>
-              <li><span>🏁 클리어 보너스</span><b id="res-bonus"></b></li>
-              <li><span>🔥 최고 콤보</span><b id="res-combo"></b></li>
+              <li><span>⏱️ 버틴 시간</span><b id="res-time" data-countup></b></li>
+              <li><span>🏁 클리어 보너스</span><b id="res-bonus" data-countup></b></li>
+              <li><span>🔥 최고 콤보</span><b id="res-combo" data-countup></b></li>
             </ul>
             <div class="res-online" id="res-online" aria-live="polite"></div>
             <div class="row">
