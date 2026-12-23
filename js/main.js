@@ -11,6 +11,7 @@ import { addLocal, localBoard, normalizeOnline, clearLocal } from './ranking.js'
 import { renderBoard } from './chart.js';
 import { tryLoadCustomSprites, loadItemSheet, ALL_IDS } from './sprites.js';
 import * as fs from './fullscreen.js';
+import { stagePicker } from './stage-pick.js';
 
 const params = new URLSearchParams(location.search);
 const canvas = $('#game');
@@ -65,7 +66,17 @@ function renderRecent() {
 }
 function saveRecent(t) { store.set('wc.teams.v1', [t, ...recent().filter((x) => x !== t)].slice(0, 6)); }
 
+const RANDOM_PIC = (c, w, h) => {
+  c.fillStyle = '#ffe27a'; c.fillRect(0, 0, w, h);
+  c.font = `900 ${h * 0.8}px Pretendard, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ff4b3e'; c.fillText('?', w / 2, h * 0.54);
+};
+const places = stagePicker($('#stage-pick'), [{ name: '랜덤', draw: RANDOM_PIC }, ...THEMES.map((t) => ({ name: t.name, img: `assets/items/${t.key}/0.webp`, fit: true }))], {
+  title: '어느 배경부터 할까요?', cols: 'many',
+  onPick: (i) => { settings.startTheme = i ? THEMES[i - 1].key : 'random'; saveSettings(); renderMode(); },
+});
+places.paint();
 function renderMode() {
+  places.render(THEMES.findIndex((t) => t.key === settings.startTheme) + 1, '배경만 달라요. 빠르기와 점수는 똑같아요');
   $('#facing-row').hidden = $('#setup-privacy').hidden = settings.play !== 'camera';
   $$('.seg-btn[data-facing]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.facing === settings.facing)));
   $$('.seg-btn[data-diff]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.diff === settings.difficulty)));
@@ -95,7 +106,7 @@ function queueLayout() { cancelAnimationFrame(layoutRaf); layoutRaf = requestAni
 window.addEventListener('resize', queueLayout);
 window.visualViewport?.addEventListener('resize', queueLayout);
 window.addEventListener('orientationchange', () => setTimeout(applyLayout, 250));
-function openSetup(play) { settings.play = play; saveSettings(); renderMode(); show('setup'); }
+function openSetup(play) { settings.play = play; saveSettings(); renderMode(); show('setup'); places.reveal(); }
 $('#btn-cam').addEventListener('click', () => openSetup('camera'));
 $('#btn-phone').addEventListener('click', () => openSetup('touch'));
 $('#btn-setup-back').addEventListener('click', () => show('title'));
@@ -244,7 +255,6 @@ async function enterLobby() {
   engine.setDifficulty(settings.difficulty);
   engine.themeOffset = themeOffset(); // 랜덤이면 매판 다른 테마로
   engine.enterLobby();
-  renderThemeLabel(); toggleThemePicker(false);
   currentStage = engine.stage;
   $('#btn-cam-switch').hidden = engine.input?.kind !== 'camera'; // 폰 모드는 카메라를 안 씀
   show('lobby');
@@ -252,49 +262,14 @@ async function enterLobby() {
   prepareStage(currentStage);
   preloadTheme(engine.themeFor(2));
 }
-$('#btn-go').addEventListener('click', () => { sound.unlock(); toggleCamPicker(false); toggleThemePicker(false); engine.startCountdown(); });
+$('#btn-go').addEventListener('click', () => { sound.unlock(); toggleCamPicker(false); engine.startCountdown(); });
 
-// ── 시작 테마 고르기 (기본: 매판 랜덤) ──
+// ── 시작 배경 (기본: 매판 랜덤) ──
 //  고른 테마부터 차례대로 이어지고, 스테이지 번호·속도·점수는 그대로 1부터 → 랭킹은 공평
 function themeOffset() {
   if (settings.startTheme === 'random') return Math.floor(Math.random() * THEMES.length);
   return Math.max(0, THEMES.findIndex((t) => t.key === settings.startTheme));
 }
-function renderThemeLabel() {
-  const t = THEMES.find((x) => x.key === settings.startTheme);
-  $('#btn-theme-label').textContent = t ? `테마: ${t.name}부터` : '테마: 랜덤';
-}
-function renderThemePicker() {
-  const grid = $('#theme-grid');
-  const tile = (key, label, art) => {
-    const b = el('button', { type: 'button', class: 'theme-tile', 'aria-pressed': String(settings.startTheme === key) }, art, el('span', { text: label }));
-    b.addEventListener('click', () => chooseTheme(key));
-    return b;
-  };
-  const items = [tile('random', '랜덤', el('span', { class: 'dice', text: '?' }))];
-  for (const t of THEMES) {
-    const img = el('img', { src: `assets/items/${t.key}/0.webp`, alt: '', loading: 'lazy', decoding: 'async' });
-    img.addEventListener('error', () => img.replaceWith(el('span', { class: 'dice', text: t.emoji })), { once: true });
-    items.push(tile(t.key, t.name, img));
-  }
-  grid.replaceChildren(...items);
-}
-function chooseTheme(key) {
-  settings.startTheme = key; saveSettings();
-  renderThemeLabel();
-  $$('#theme-grid .theme-tile').forEach((b, i) => b.setAttribute('aria-pressed', String((i === 0 ? 'random' : THEMES[i - 1].key) === key)));
-  engine.setStartTheme(themeOffset());
-  currentStage = engine.stage; prepareStage(currentStage); preloadTheme(engine.themeFor(2));
-  sound.unlock(); sound.tick?.();
-}
-function toggleThemePicker(open) {
-  const pk = $('#theme-picker'), btn = $('#btn-theme');
-  const showIt = open ?? pk.hidden;
-  if (showIt) { toggleCamPicker(false); renderThemePicker(); }
-  pk.hidden = !showIt; btn.setAttribute('aria-expanded', String(showIt));
-}
-$('#btn-theme').addEventListener('click', () => toggleThemePicker());
-$('#theme-close').addEventListener('click', () => toggleThemePicker(false));
 $('#btn-lobby-home').addEventListener('click', backToSetup);
 // ── 카메라 고르기 (전면·후면·광각 등 모든 카메라) ──
 const FRONT_RE = /front|user|전면|facetime/i, BACK_RE = /back|rear|environment|후면/i;
@@ -336,7 +311,7 @@ function toggleCamPicker(open) {
   const pk = $('#cam-picker'), btn = $('#btn-cam-switch');
   const show = open ?? pk.hidden;
   pk.hidden = !show; btn.setAttribute('aria-expanded', String(show));
-  if (show) { toggleThemePicker(false); renderCamPicker(); }
+  if (show) renderCamPicker();
 }
 $('#btn-cam-switch').addEventListener('click', () => toggleCamPicker());
 
