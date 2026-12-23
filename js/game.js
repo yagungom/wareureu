@@ -77,10 +77,6 @@ export class Engine {
   enterLobby() { this.setStage(this.themeFor(1)); this.reset(); this.state = 'lobby'; this.emit('state', 'lobby'); }
   // 시작 테마 (스테이지 번호·난이도·점수는 그대로라 랭킹은 공평)
   themeFor(n) { return themeForStage(n, this.themeOffset || 0); }
-  setStartTheme(offset) {
-    this.themeOffset = offset;
-    if (this.state === 'lobby') this.setStage(this.themeFor(1), true);
-  }
 
   startCountdown() {
     if (this.state !== 'lobby') return;

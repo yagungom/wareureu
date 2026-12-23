@@ -13,14 +13,6 @@
 /* 결과 숫자 여섯 칸 */
 .r-stats { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); }
 
-/* 시작 테마 고르기 */
-.card:has(> .theme-grid) { overflow: hidden; grid-template-rows: auto minmax(0, 1fr) auto auto; }
-.theme-grid { overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(6.4em, 1fr)); gap: 0.4em; width: 100%; }
-.theme-tile { font: inherit; font-weight: 800; font-size: 0.9em; line-height: 1.2; color: var(--ink); background: var(--soft); border: 0; border-radius: 0.9em; padding: 0.4em 0.2em 0.5em; cursor: pointer; display: grid; justify-items: center; gap: 0.2em; word-break: keep-all; }
-.theme-tile img, .theme-tile .dice { width: 3.8em; height: 3.8em; object-fit: contain; display: grid; place-items: center; }
-.theme-tile .dice { font-size: 2.2em; width: 1.73em; height: 1.73em; font-weight: 900; }
-.theme-tile[aria-pressed="true"] { background: var(--sel); color: #fff; }
-
 /* 놀이 중 버튼은 아래쪽 (위쪽은 점수·생명 자리) */
 #scr-play .corner-controls { top: auto; bottom: max(calc(1.6 * var(--u)), env(safe-area-inset-bottom)); }
 /* 최근 팀 이름 */
