@@ -4,8 +4,8 @@ import { TAU, clamp, rand, choice, easeOutBack, formatNum } from './util.js';
 import { getSprite, spriteDrawSize, BOMB_SPARK, validateSprites, clearSpriteCache, loadItemSheet } from './sprites.js';
 import { getBackground, themeForStage, clearBackgroundCache, backgroundLost } from './stages.js';
 
-const FONT = 'system-ui, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif';
-const INK = '#2b2140';
+const FONT = 'Pretendard, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif';
+const INK = '#12264f';
 
 export class Engine {
   constructor(canvas, sound) {
@@ -135,6 +135,7 @@ export class Engine {
       case 'title':
         this._spawnLoop(dt, true);
         this._moveItems(dt, false);
+        this._demoCatch(dt);
         break;
       case 'lobby': {
         const B = this.lobbyBubble();
@@ -151,7 +152,7 @@ export class Engine {
         if (n !== this._lastBeep && n > 0) { this._lastBeep = n; this.sound.beep(false); }
         if (this.countT <= 0) {
           this.state = 'play'; this.sound.beep(true);
-          this.banner = { text: '스테이지 1 시작!', sub: `${this.stage.emoji} ${this.stage.fullName}`, t: 0, max: 1.4 };
+          this.banner = { text: '스테이지 1 시작!', sub: this.stage.fullName, t: 0, max: 1.4 };
           this.emit('state', 'play'); this.emit('stageStart', 1, this.stage);
         }
         break;
@@ -228,7 +229,7 @@ export class Engine {
     this.stageNum++; this.stageT = 0;
     this.level = this.levelFor(this.stageNum, 0);
     this.setStage(this.themeFor(this.stageNum), true);
-    this.banner = { text: `스테이지 ${this.stageNum}`, sub: `${this.stage.emoji} ${this.stage.fullName} · Lv.${this.level}`, t: 0, max: RULES.REST_SEC * 0.5 + 0.4 };
+    this.banner = { text: `스테이지 ${this.stageNum}`, sub: `${this.stage.fullName} · Lv.${this.level}`, t: 0, max: RULES.REST_SEC * 0.5 + 0.4 };
     this.emit('stageStart', this.stageNum, this.stage);
   }
 
@@ -245,9 +246,21 @@ export class Engine {
   _spawnLoop(dt, demo) {
     this.spawnIn -= dt;
     if (this.spawnIn > 0) return;
-    const interval = demo ? 0.9 : this.spawnInterval();
+    const interval = demo ? 0.55 : this.spawnInterval();
     this.spawnIn = interval * rand(0.7, 1.3);
     this._spawn(demo);
+  }
+
+  // 첫 화면 뒤: 떨어지는 친구를 가끔 하나씩 톡 잡는 모습 (소리 없음)
+  _demoCatch(dt) {
+    this.demoT = (this.demoT || 0) + dt;
+    if (this.demoT < 1.1) return;
+    const near = this.items.filter((i) => i.state === 'fall' && i.kind === 'char' && i.y > this.H * 0.25 && i.y < this.H * 0.85);
+    if (!near.length) return;
+    this.demoT = 0;
+    const it = choice(near);
+    it.state = 'caught'; it.st = 0;
+    this._burst(it.x, it.y, 14, ['#ffd93d', '#ffffff', '#ff8fab', '#7ae7c7']);
   }
 
   _spawn(demo) {
@@ -267,8 +280,9 @@ export class Engine {
       let pick = Math.random() * sum, i = 0;
       for (; i < prof.length - 1; i++) { pick -= prof[i]; if (pick <= 0) break; }
       x = (i + Math.random()) / prof.length * this.W;
-    } else x = rand(r + 30, this.W - r - 30);
-    if (Math.abs(x - this.lastSpawnX) < 110) x = (x + this.W / 2) % this.W;
+    } else if (demo && this.W > this.H) x = Math.random() < 0.5 ? rand(r + 10, this.W * 0.26) : rand(this.W * 0.74, this.W - r - 10); // 가운데 제목을 피해 양옆으로
+    else x = rand(r + 30, this.W - r - 30);
+    if (!demo && Math.abs(x - this.lastSpawnX) < 110) x = (x + this.W / 2) % this.W;
     x = clamp(x, r + 20, this.W - r - 20);
     this.lastSpawnX = x;
     const sprite = kind === 'char' ? choice(st.items).id : kind;
@@ -543,10 +557,9 @@ export class Engine {
     }
   }
 
-  _panel(c, x, y, w, h, r = 22, fill = 'rgba(255,255,255,0.92)') {
-    c.fillStyle = 'rgba(30,20,60,0.35)'; c.beginPath(); c.roundRect(x, y + 5, w, h, r); c.fill();
+  _panel(c, x, y, w, h, r = 22, fill = '#fff') {
+    c.fillStyle = 'rgba(18,38,79,0.28)'; c.beginPath(); c.roundRect(x, y + 5, w, h, r); c.fill();
     c.fillStyle = fill; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill();
-    c.lineWidth = 4; c.strokeStyle = INK; c.stroke();
   }
 
   _text(c, s, x, y, size, color = INK, align = 'center', weight = 900, outline = null) {
@@ -574,7 +587,7 @@ export class Engine {
   }
   _hudScore(c, x, y) {
     this._panel(c, x, y, 330, 116, 26);
-    this._text(c, '점수', x + 26, y + 36, 28, '#7a6b8f', 'left', 800);
+    this._text(c, '점수', x + 26, y + 36, 28, '#4f6489', 'left', 800);
     this._text(c, formatNum(this.score), x + 26, y + 84, 58, INK, 'left');
     if (this.combo >= 2 && this.state === 'play') this._text(c, `콤보 x${this.combo}`, x + 314, y + 36, 28, '#ff6b6b', 'right', 900);
   }
@@ -588,7 +601,7 @@ export class Engine {
     }
     // 놓침 칸: 다 차면 생명 −1
     const per = this.diff.missPerHeart, px = x0 + 26, py = y0 + 98;
-    this._text(c, '놓침', px, py, 22, '#7a6b8f', 'left', 800);
+    this._text(c, '놓침', px, py, 22, '#4f6489', 'left', 800);
     const gx = px + 70, gw = hw - 70 - 46, gap = gw / per;
     const danger = this.missCount === per - 1;
     const pulse = danger ? 1 + 0.15 * Math.sin(now / 110) : 1;
@@ -596,19 +609,18 @@ export class Engine {
       const on = i < this.missCount;
       const rr = (per > 6 ? 9 : 11) * (on && i === this.missCount - 1 && this.missFlash > 0 ? 1 + this.missFlash * 0.6 : 1) * (danger && !on ? pulse : 1);
       c.beginPath(); c.arc(gx + gap * (i + 0.5), py, rr, 0, TAU);
-      c.fillStyle = on ? '#ff6b6b' : (danger ? '#ffd6dc' : '#ece4f7'); c.fill();
-      c.lineWidth = 2.5; c.strokeStyle = on ? INK : '#cfc3e0'; c.stroke();
+      c.fillStyle = on ? '#ff6b6b' : (danger ? '#ffd6dc' : '#e0ebfa'); c.fill();
+      c.lineWidth = 2.5; c.strokeStyle = on ? '#c8261a' : '#bcd0ea'; c.stroke();
     }
   }
   _hudStage(c, cx, y0) {
     const pw = 490;
     this._panel(c, cx - pw / 2, y0, pw, 112, 26);
-    const baby = this.difficulty === 'baby' ? '🍼 ' : '';
-    this._text(c, `${baby}${this.stage?.emoji || ''}${this.stage?.vkey !== 'day' ? this.stage?.variation?.emoji || '' : ''} 스테이지 ${this.stageNum}`, cx, y0 + 38, 36);
+    this._text(c, `스테이지 ${this.stageNum}${this.difficulty === 'baby' ? ' · 아기' : ''}`, cx, y0 + 38, 36);
     const remainSec = Math.max(0, Math.ceil(RULES.STAGE_SEC - this.stageT));
-    this._text(c, `남은 ${remainSec}초 · Lv.${this.level}`, cx, y0 + 78, 27, remainSec <= 10 && this.rest <= 0 ? '#e8505a' : '#7a6b8f', 'center', 800);
+    this._text(c, `남은 ${remainSec}초 · Lv.${this.level}`, cx, y0 + 78, 27, remainSec <= 10 && this.rest <= 0 ? '#e8505a' : '#4f6489', 'center', 800);
     const k = clamp(this.stageT / RULES.STAGE_SEC, 0, 1);
-    c.fillStyle = '#ece4f7'; c.beginPath(); c.roundRect(cx - pw / 2 + 22, y0 + 96, pw - 44, 8, 4); c.fill();
+    c.fillStyle = '#e0ebfa'; c.beginPath(); c.roundRect(cx - pw / 2 + 22, y0 + 96, pw - 44, 8, 4); c.fill();
     c.fillStyle = k > 0.8 ? '#ff6b6b' : '#3ecfb2'; c.beginPath(); c.roundRect(cx - pw / 2 + 22, y0 + 96, (pw - 44) * k, 8, 4); c.fill();
   }
 
@@ -623,8 +635,7 @@ export class Engine {
     c.fillStyle = '#fff7c2'; c.beginPath(); c.roundRect(x, y, bw, bh, 40); c.fill();
     const tx = clamp(cl.x, x + 60, x + bw - 60);
     c.beginPath(); c.moveTo(tx - 22, y + bh - 2); c.lineTo(tx, y + bh + 30); c.lineTo(tx + 22, y + bh - 2); c.closePath(); c.fill();
-    c.lineWidth = 5; c.strokeStyle = INK; c.beginPath(); c.roundRect(x, y, bw, bh, 40); c.stroke();
-    this._text(c, '한 걸음 뒤로! 👣', x + bw / 2, y + bh / 2 + 2, 40, '#e8505a');
+    this._text(c, '한 걸음 뒤로!', x + bw / 2, y + bh / 2 + 2, 40, '#e8505a');
     c.restore();
   }
 
@@ -640,7 +651,7 @@ export class Engine {
     const W = this.W, H = this.H, st = this.stage, inp = this.input, us = this.uiScale;
     c.save(); c.translate(W / 2, 0); c.scale(us, us);
     this._panel(c, -320, 22, 640, 96, 48);
-    this._text(c, `${this.difficulty === 'baby' ? '🍼 ' : ''}${st.emoji} 스테이지 1 · ${st.fullName || st.name}`, 0, 70, 44);
+    this._text(c, `스테이지 1 · ${st.fullName || st.name}`, 0, 70, 44);
     c.restore();
     const B = this.lobbyBubble();
     const bob = Math.sin(now / 400) * 8;
@@ -649,7 +660,6 @@ export class Engine {
     const g = c.createRadialGradient(-30, -30, 10, 0, 0, B.r);
     g.addColorStop(0, '#fff7c2'); g.addColorStop(1, '#ffc93c');
     c.fillStyle = g; c.beginPath(); c.arc(0, 0, B.r, 0, TAU); c.fill();
-    c.lineWidth = 6; c.strokeStyle = INK; c.stroke();
     if (this.startProg > 0) {
       c.lineWidth = 16; c.strokeStyle = '#ff6b6b'; c.lineCap = 'round';
       c.beginPath(); c.arc(0, 0, B.r + 2, -Math.PI / 2, -Math.PI / 2 + TAU * this.startProg); c.stroke();
@@ -664,10 +674,10 @@ export class Engine {
       else if (inp.poseOk && !inp.hands.length) msg = `${inp.people}명 인식! 손이 보이게 팔을 들어 주세요`;
       else msg = inp.poseOk ? `${inp.people}명 인식! 손을 들어 노란 풍선을 터치하면 시작` : '준비 완료! 노란 풍선을 손으로 터치하면 시작해요';
     }
-    else msg = '풍선을 눌러서 시작! (터치 모드)';
+    else msg = '풍선을 눌러서 시작! (폰 모드)';
     const tw = Math.min(W / us - 60, msg.length * 34 + 90);
-    c.save(); c.translate(W / 2, H - (H > W ? 150 : 0)); c.scale(us, us); // 세로 화면은 아래 버튼과 안 겹치게 조금 위로
-    this._panel(c, -tw / 2, -116, tw, 84, 42, 'rgba(255,255,255,0.94)');
+    c.save(); c.translate(W / 2, H - (H > W ? 150 : 62)); c.scale(us, us); // 세로 화면은 아래 버튼과 안 겹치게 조금 위로
+    this._panel(c, -tw / 2, -116, tw, 84, 42);
     this._text(c, msg, 0, -74, 34);
     c.restore();
   }

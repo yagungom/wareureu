@@ -148,7 +148,9 @@ insert into private.banned_words(word) values ('단어') on conflict do nothing;
 
 ```
 index.html              화면 구성
-css/style.css           디자인
+css/kit.css             무브잼 공통 화면 틀 (첫 화면·흰 팝업·랭킹·설정). 여러 게임이 같은 파일을 쓰니 고칠 땐 모든 저장소에 똑같이
+css/style.css           이 게임만의 색과 제목 움직임
+fonts/                  Pretendard 700·800·900 (OFL, 자체 호스팅)
 js/config.js            ★ 설정 (Supabase 키, 점수 규칙)
 js/main.js              화면 흐름
 js/fullscreen.js        전체화면 (OS·브라우저별 처리)
