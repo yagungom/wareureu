@@ -11,7 +11,7 @@ import { addLocal, localBoard, normalizeOnline, clearLocal } from './ranking.js'
 import { renderBoard } from './chart.js';
 import { tryLoadCustomSprites, loadItemSheet, ALL_IDS } from './sprites.js';
 import * as fs from './fullscreen.js';
-import { stagePicker } from './stage-pick.js';
+import { bgPicker } from './bg-pick.js';
 
 const params = new URLSearchParams(location.search);
 const canvas = $('#game');
@@ -66,17 +66,17 @@ function renderRecent() {
 }
 function saveRecent(t) { store.set('wc.teams.v1', [t, ...recent().filter((x) => x !== t)].slice(0, 6)); }
 
-const RANDOM_PIC = (c, w, h) => {
-  c.fillStyle = '#ffe27a'; c.fillRect(0, 0, w, h);
-  c.font = `900 ${h * 0.8}px Pretendard, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ff4b3e'; c.fillText('?', w / 2, h * 0.54);
-};
-const places = stagePicker($('#stage-pick'), [{ name: '랜덤', draw: RANDOM_PIC }, ...THEMES.map((t) => ({ name: t.name, img: `assets/items/${t.key}/0.webp`, fit: true }))], {
-  title: '어느 배경부터 할까요?', cols: 'many',
-  onPick: (i) => { settings.startTheme = i ? THEMES[i - 1].key : 'random'; saveSettings(); renderMode(); },
+// 난이도·이름을 정한 다음: 어느 배경부터 할지 고르기
+const places = bgPicker($('#scr-place'), [{ name: '랜덤', random: true }, ...THEMES.map((t) => ({
+  name: t.name, img: `assets/bg/${t.key}.webp`, thumb: `assets/bg/thumb/${t.key}.webp`, pics: () => [0, 1, 2].map((i) => `assets/items/${t.key}/${i}.webp`),
+}))], {
+  title: '어느 배경부터 할까요?', note: '배경만 달라요. 빠르기와 점수는 똑같아요',
+  onPick: (i) => { settings.startTheme = i ? THEMES[i - 1].key : 'random'; saveSettings(); sound.unlock(); sound.tick?.(); renderPlace(); },
+  onBack: () => { places.stop(); show('setup'); },
+  onGo: () => { places.stop(); startCameraGame(); },
 });
-places.paint();
+function renderPlace(open) { places.render(THEMES.findIndex((t) => t.key === settings.startTheme) + 1, open); }
 function renderMode() {
-  places.render(THEMES.findIndex((t) => t.key === settings.startTheme) + 1, '배경만 달라요. 빠르기와 점수는 똑같아요');
   $('#facing-row').hidden = $('#setup-privacy').hidden = settings.play !== 'camera';
   $$('.seg-btn[data-facing]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.facing === settings.facing)));
   $$('.seg-btn[data-diff]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.diff === settings.difficulty)));
@@ -106,7 +106,7 @@ function queueLayout() { cancelAnimationFrame(layoutRaf); layoutRaf = requestAni
 window.addEventListener('resize', queueLayout);
 window.visualViewport?.addEventListener('resize', queueLayout);
 window.addEventListener('orientationchange', () => setTimeout(applyLayout, 250));
-function openSetup(play) { settings.play = play; saveSettings(); renderMode(); show('setup'); places.reveal(); }
+function openSetup(play) { settings.play = play; saveSettings(); renderMode(); show('setup'); }
 $('#btn-cam').addEventListener('click', () => openSetup('camera'));
 $('#btn-phone').addEventListener('click', () => openSetup('touch'));
 $('#btn-setup-back').addEventListener('click', () => show('title'));
@@ -129,7 +129,7 @@ function goTitle() {
 }
 const backToSetup = () => { goTitle(); show('setup'); };
 
-$('#btn-start').addEventListener('click', () => startCameraGame());
+$('#btn-start').addEventListener('click', () => { if (readTeam()) { show('place'); renderPlace(true); } });
 teamInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') teamInput.blur(); });
 
 // ── 전체화면 (OS·브라우저별 처리는 fullscreen.js) ──

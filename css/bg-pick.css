@@ -1,0 +1,42 @@
+/* 시작 배경 고르기 (js/bg-pick.js) — 와르르·퐁퐁이 같은 파일을 씀 → 고칠 땐 두 저장소에 똑같이 */
+.bgp { pointer-events: auto; overflow: hidden; background: #173f9c; }
+.screen.bgp.on { grid-template: auto minmax(0, 1fr) auto auto auto / minmax(0, 1fr); gap: 0.5em; padding: max(1.2em, env(safe-area-inset-top)) 0 max(1.2em, env(safe-area-inset-bottom)); }
+.bgp > :not(.bgp-view) { position: relative; }
+.bgp-view { position: absolute; inset: 0; }
+.bgp-view img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: bgp-in 0.45s ease-out; }
+@keyframes bgp-in { from { opacity: 0; transform: scale(1.06); } }
+
+.bgp-head { display: grid; gap: 0.3em; justify-items: center; }
+.bgp-head h2 { margin: 0; background: #fff; color: var(--ink); font-size: 1.15em; font-weight: 900; border-radius: 999px; padding: 0.4em 1.1em; }
+.bgp-name { margin: 0; font-size: 4em; line-height: 1.15; font-weight: 900; color: #fff; -webkit-text-stroke: 0.16em var(--ink); paint-order: stroke fill; word-break: keep-all; }
+.bgp-name span { display: inline-block; animation: bgp-pop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.5); }
+@keyframes bgp-pop { from { transform: scale(0.7); } }
+
+/* 그 배경에 나오는 친구들이 폴짝폴짝 */
+.bgp-friends { align-self: end; height: min(100%, 9em); display: flex; gap: 0.6em; align-items: end; justify-content: center; }
+.bgp-friends > * { height: 78%; width: auto; min-width: 0; max-width: 24cqw; object-fit: contain; animation: bgp-hop 1.5s ease-in-out infinite; }
+.bgp-friends > :nth-child(2) { animation-delay: -0.5s; }
+.bgp-friends > :nth-child(3) { animation-delay: -1s; }
+@keyframes bgp-hop { 0%, 60%, 100% { transform: none; } 25% { transform: translateY(-18%) scaleY(1.04); } 50% { transform: scale(1.05, 0.94); } }
+
+.bgp-row { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; }
+.bgp-strip { position: relative; display: flex; justify-content: safe center; gap: 0.8em; overflow-x: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 0.9em 4.4em 1em; }
+.bgp-strip::-webkit-scrollbar { display: none; }
+.bgp-card { flex: none; width: 8.6em; font: inherit; font-weight: 900; color: var(--ink); background: #fff; border: 0; border-radius: 1em; padding: 0.35em 0.35em 0.45em; cursor: pointer; display: grid; gap: 0.3em; box-shadow: 0 0.25em 0 var(--ink); transition: transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.5), background 0.12s; }
+.bgp-card img, .bgp-q { width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 0.7em; display: block; }
+.bgp-q { display: grid; place-items: center; background: #1f7fe0; color: #fff; overflow: hidden; }
+.bgp-q b { font-size: 3.4em; line-height: 1; font-weight: 900; }
+.bgp-card[aria-checked="true"] { background: #ffc928; transform: translateY(-0.25em) scale(1.09); }
+.bgp-card:focus-visible { outline: 0.2em solid #ff8a2a; outline-offset: 0.1em; }
+.bgp-arrow { position: absolute; top: calc(50% - 1.4em); z-index: 1; }
+.bgp-arrow:first-child { left: 0.8em; } .bgp-arrow:last-child { right: 0.8em; }
+.bgp-note { margin: 0; justify-self: center; background: #fff; color: var(--ink); font-weight: 800; font-size: max(0.9em, 11px); border-radius: 999px; padding: 0.3em 1em; word-break: keep-all; }
+.bgp-foot { display: flex; gap: 0.6em; justify-content: center; align-items: center; margin-top: 0.3em; }
+
+@container (max-aspect-ratio: 1/1) {
+  .screen.bgp.on { gap: 0.8em; padding-top: max(3em, env(safe-area-inset-top)); padding-bottom: max(2em, env(safe-area-inset-bottom)); }
+  .bgp-name { font-size: 3.2em; }
+  .bgp-strip { padding-inline: 1.2em; }
+  .bgp-arrow { display: none; } /* 폰은 손가락으로 밀기 */
+}
+@media (prefers-reduced-motion: reduce) { .bgp-view img, .bgp-name span, .bgp-friends > * { animation: none; } }

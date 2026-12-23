@@ -17,7 +17,7 @@
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="fonts/fonts.css">
   <link rel="stylesheet" href="css/kit.css">
-  <link rel="stylesheet" href="css/stage-pick.css">
+  <link rel="stylesheet" href="css/bg-pick.css">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/fx.css">
   <script type="module" src="js/main.js"></script>
@@ -56,31 +56,29 @@
       <section id="scr-setup" class="screen dim">
         <div class="card">
           <h2>어떻게 놀까요?</h2>
-          <div class="setup-cols">
-            <div class="setup-side">
-              <div class="seg" id="mode-row" role="radiogroup" aria-label="난이도">
-                <button type="button" class="seg-btn" data-diff="normal" role="radio"><b>일반</b><small>갈수록 빨라져요</small></button>
-                <button type="button" class="seg-btn" data-diff="baby" role="radio"><b>아기</b><small>천천히, 폭탄도 적게</small></button>
-              </div>
-              <div class="seg seg-thin" id="facing-row" role="radiogroup" aria-label="카메라">
-                <button type="button" class="seg-btn" data-facing="environment" role="radio">뒤쪽 카메라</button>
-                <button type="button" class="seg-btn" data-facing="user" role="radio">앞쪽 카메라</button>
-              </div>
-              <label class="field">팀 이름 (랭킹에 보여요. 실명 말고 별명으로)
-                <input id="team" maxlength="12" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="예: 튼튼이네 가족" aria-describedby="team-err" enterkeyhint="done">
-              </label>
-              <div id="team-err" class="err" aria-live="polite"></div>
-              <div id="recent" class="chips" aria-label="최근 팀 이름"></div>
-            </div>
-            <div id="stage-pick"></div>
+          <div class="seg" id="mode-row" role="radiogroup" aria-label="난이도">
+            <button type="button" class="seg-btn" data-diff="normal" role="radio"><b>일반</b><small>갈수록 빨라져요</small></button>
+            <button type="button" class="seg-btn" data-diff="baby" role="radio"><b>아기</b><small>천천히, 폭탄도 적게</small></button>
           </div>
+          <div class="seg seg-thin" id="facing-row" role="radiogroup" aria-label="카메라">
+            <button type="button" class="seg-btn" data-facing="environment" role="radio">뒤쪽 카메라</button>
+            <button type="button" class="seg-btn" data-facing="user" role="radio">앞쪽 카메라</button>
+          </div>
+          <label class="field">팀 이름 (랭킹에 보여요. 실명 말고 별명으로)
+            <input id="team" maxlength="12" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="예: 튼튼이네 가족" aria-describedby="team-err" enterkeyhint="done">
+          </label>
+          <div id="team-err" class="err" aria-live="polite"></div>
+          <div id="recent" class="chips" aria-label="최근 팀 이름"></div>
           <div class="row">
             <button type="button" class="btn" id="btn-setup-back">뒤로</button>
-            <button type="button" class="btn btn-primary btn-big" id="btn-start">시작!</button>
+            <button type="button" class="btn btn-primary btn-big" id="btn-start">다음</button>
           </div>
           <p class="privacy" id="setup-privacy">카메라 화면은 이 기기 안에서만 쓰고, 어디에도 저장하거나 보내지 않아요</p>
         </div>
       </section>
+
+      <!-- 시작 배경 고르기 (js/bg-pick.js 가 채움) -->
+      <section id="scr-place" class="screen"></section>
 
       <!-- 불러오는 중 -->
       <section id="scr-loading" class="screen dim">
@@ -180,7 +178,7 @@
             <li><b>잡기</b>화면에 노란 동그라미로 보이는 게 내 손이에요. 손으로 떨어지는 친구들을 잡거나 건드리면 점수!</li>
             <li><b>피하기</b>손으로 폭탄을 건드리면 생명이 하나 날아가요. 생명 5개가 다 없어지면 끝. 가끔 떨어지는 하트는 생명 +1!</li>
             <li><b>놓치면</b>친구가 바닥까지 떨어지면 −10점(아기 모드 −5점). 놓침 칸이 다 차면(5마리, 아기 모드 8마리) 생명 −1. 처음 5초(아기 모드 10초)는 봐줘요.</li>
-            <li><b>스테이지</b>한 스테이지는 100초. 테마 25개(해변 → 바닷속 → 농장 …)가 낮 → 노을 → 밤 → 무지개 축제로 바뀌며 100스테이지까지 이어져요. 스테이지마다 떨어지는 친구들도 달라지고, 20초마다 빨라져요. 사이사이 3초 쉬어요. 시작 테마는 매판 랜덤이고, 시작하기 전 팝업에서 골라 시작할 수도 있어요.</li>
+            <li><b>스테이지</b>한 스테이지는 100초. 테마 25개(해변 → 바닷속 → 농장 …)가 낮 → 노을 → 밤 → 무지개 축제로 바뀌며 100스테이지까지 이어져요. 스테이지마다 떨어지는 친구들도 달라지고, 20초마다 빨라져요. 사이사이 3초 쉬어요. 시작 테마는 매판 랜덤이고, 시작하기 전에 배경을 골라 시작할 수도 있어요.</li>
             <li><b>점수</b>친구 1마리 10점(연속으로 잡으면 최대 20점) − 놓친 감점 + 버틴 1초마다 3점 + 스테이지 클리어 보너스(스테이지 번호 × 100점). 0점 아래로는 안 내려가요.</li>
           </ul>
           <button type="button" class="btn btn-primary btn-big" id="help-back">알겠어요</button>
