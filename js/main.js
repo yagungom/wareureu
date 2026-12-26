@@ -19,9 +19,11 @@ const sound = new Sound();
 const engine = new Engine(canvas, sound);
 
 // ── 설정 ──
-const DEFAULTS = { startTheme: 'random', play: 'camera', facing: 'environment', difficulty: 'normal', mirror: true, sfx: true, bgm: true, quality: 'high', cameraId: '', debug: false };
+const DEFAULTS = { startTheme: 'random', play: 'camera', facing: 'user', difficulty: 'normal', mirror: true, sfx: true, bgm: true, quality: 'high', cameraId: '', debug: false };
 const settings = { ...DEFAULTS, ...store.get('wc.settings.v1', {}) };
-if (settings.mode) { settings.facing = settings.mode === 'phone' ? 'user' : 'environment'; delete settings.mode; } // 예전 설정 이전
+delete settings.mode; // 예전 설정(폰·TV 모드)은 이제 안 씀
+// 앞쪽 카메라 먼저: 예전엔 뒤쪽이 기본이라 고르지 않은 기기에도 뒤쪽이 저장돼 있어서, 한 번만 앞쪽으로 되돌림 (그 뒤에 고른 것은 그대로 기억)
+if (!settings.frontFirst) { settings.facing = 'user'; settings.cameraId = ''; settings.frontFirst = true; }
 const saveSettings = () => store.set('wc.settings.v1', settings);
 const applySettings = () => {
   sound.sfxOn = settings.sfx; sound.bgmOn = settings.bgm;
