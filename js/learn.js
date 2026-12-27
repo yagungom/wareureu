@@ -28,7 +28,7 @@ export function startLearn(G, opts) {
   return G.coach = new Coach({
     ...opts, key: KEY, input: G.input.kind, here: () => G.input.present !== false,
     steps: [
-      { id: 'catch', say: cam ? '손으로 친구를 잡아요!' : '친구를 톡 눌러요!', side: 'R', enter() { one = drop('char', cam ? 0.27 : 0.4, y); }, tick, finger: () => (cam ? null : near()),
+      { id: cam ? 'catch' : 'catch-touch', say: cam ? '손으로 친구를 잡아요!' : '친구를 톡 눌러요!', side: 'R', enter() { one = drop('char', cam ? 0.27 : 0.4, y); }, tick, finger: () => (cam ? null : near()),
         kid: cam && ((q) => ({ L: at(q, 0.2, [-58, 70], 0.7, [-80, -62], 1.2, [-80, -62], 1.7, [-58, 70]), look: -0.8, face: q > 0.7 && q < 1.4 ? 'open' : 'smile' })),
         prop: (c, q) => { const k = 1 - pop(q, 0.72, 0.2); if (k > 0) star(c, 58, 60, 26 * k); }, done: () => one.state !== 'fall', help() { G._hit(one, performance.now()); } },
       { id: 'bomb', say: '폭탄은 만지면 안 돼요!', side: 'R', loop: 2.4, enter() { bomb = drop('bomb', cam ? 0.2 : 0.5); }, leave() { bomb.stop = 0; },
