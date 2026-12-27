@@ -78,8 +78,10 @@ export class Engine {
   // 시작 테마 (스테이지 번호·난이도·점수는 그대로라 랭킹은 공평)
   themeFor(n) { return themeForStage(n, this.themeOffset || 0); }
 
-  startCountdown() {
+  // 처음이면 놀이 대신 따라 하기부터 (js/learn.js). 다 하면 startCountdown(true) 로 진짜 놀이 시작
+  startCountdown(learned = false) {
     if (this.state !== 'lobby') return;
+    if (!learned && this.wantLearn?.()) { this.reset(); this.state = 'learn'; this.emit('learn'); this.emit('state', 'learn'); return; }
     this.reset(); this.state = 'countdown'; this.countT = 3.999; this._lastBeep = 4;
     this.emit('countdown'); this.emit('state', 'countdown');
   }
@@ -142,6 +144,7 @@ export class Engine {
         if (this.startProg >= 1) { this.sound.beep(true); this._burst(B.x, B.y, 24, ['#ffd93d', '#ff6b6b', '#4d96ff', '#6bcb77']); this.startCountdown(); }
         break;
       }
+      case 'learn': this.coach?.update(dt); break;
       case 'countdown': {
         this.countT -= dt;
         const n = Math.ceil(this.countT);

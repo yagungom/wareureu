@@ -11,6 +11,8 @@ import { addLocal, localBoard, normalizeOnline, clearLocal } from './ranking.js'
 import { renderBoard } from './chart.js';
 import { tryLoadCustomSprites, loadItemSheet, ALL_IDS } from './sprites.js';
 import * as fs from './fullscreen.js';
+import { wantsPractice, askPractice } from './coach.js';
+import { startLearn, KEY as LEARN } from './learn.js';
 import { bgPicker } from './bg-pick.js';
 
 const params = new URLSearchParams(location.search);
@@ -316,6 +318,14 @@ function toggleCamPicker(open) {
   if (show) renderCamPicker();
 }
 $('#btn-cam-switch').addEventListener('click', () => toggleCamPicker());
+
+// ── 따라 하기 (처음 한 번. 카메라와 폰은 따로) ──
+engine.wantLearn = () => wantsPractice(LEARN, engine.input?.kind);
+engine.on('learn', () => {
+  toggleCamPicker(false); show('learn');
+  startLearn(engine, { host: stageEl, mute: () => !settings.sfx, onDone() { engine.toLobby(); engine.startCountdown(true); } });
+});
+$('#btn-practice').addEventListener('click', () => { askPractice(); show('title'); });
 
 // ── 게임 진행 ──
 const tempoFor = (lv) => 104 + Math.min(lv, 14) * 5;
