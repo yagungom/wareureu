@@ -36,13 +36,26 @@ export class Sound {
 
   sfx(fn) { if (this.sfxOn && this.ctx) { try { fn(); } catch { /* noop */ } } }
 
-  catch(combo = 0) {
+  // 잡는 소리: 손바닥 '탁' + 이어 잡을수록 올라가는 음 (지금 나오는 배경음과 같은 조라 노래처럼 들림)
+  _note(combo) { return 440 * Math.pow(2, (this.bgmRoot + 12 + PENTA[Math.min(Math.max(combo, 1) - 1, PENTA.length - 1)] - 69) / 12); }
+  _clap(vol = 0.5) {
+    const t = this.ctx.currentTime, src = this.ctx.createBufferSource(), f = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
+    src.buffer = this.noise; f.type = 'bandpass'; f.frequency.value = 1700; f.Q.value = 0.8;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+    src.connect(f); f.connect(g); g.connect(this.master); src.start(t); src.stop(t + 0.08);
+    this.tone(210, 0.08, { type: 'sine', vol: 0.4, slide: 95 });
+  }
+  catch(combo = 0, big = false) {
     this.sfx(() => {
-      const base = 660 * Math.pow(2, Math.min(combo, 12) / 12);
-      this.tone(base, 0.12, { type: 'triangle', vol: 0.28, slide: base * 1.5 });
-      this.tone(base * 2, 0.18, { type: 'sine', vol: 0.12, when: 0.05 });
+      const n = this._note(combo);
+      this._clap(big ? 0.7 : 0.55);
+      this.tone(n, 0.16, { type: 'triangle', vol: 0.26, when: 0.02 });
+      this.tone(n * 2, 0.2, { type: 'sine', vol: 0.1, when: 0.05 });
+      if (big) [1, 1.25, 1.5, 2].forEach((k, i) => this.tone(n * k, 0.22, { type: 'triangle', vol: 0.16, when: 0.1 + i * 0.07 }));
     });
   }
+  // 점수판에 쏙 들어가는 소리
+  collect(combo = 0) { this.sfx(() => { const n = this._note(combo) * 2; this.tone(n, 0.07, { vol: 0.09 }); this.tone(n * 1.5, 0.16, { vol: 0.08, when: 0.05 }); }); }
   boom() {
     this.sfx(() => {
       const t = this.ctx.currentTime;
