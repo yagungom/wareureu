@@ -155,6 +155,7 @@ js/config.js            ★ 설정 (Supabase 키, 점수 규칙)
 js/main.js              화면 흐름
 js/fullscreen.js        전체화면 (OS·브라우저별 처리)
 js/game.js              게임 엔진 (낙하·충돌·점수·연출)
+js/catch-fx.js          잡는 순간 연출 (탁! 찌그러짐 → 점수판으로 쏙)
 js/vision.js            카메라 + 화면 합성 + 손 판정 + 폰(터치) 모드
 js/vision-core.js       인식 핵심 (자세 인식·사람 분리·실루엣) — 워커/화면 공용
 js/vision-worker.js     별도 처리(Web Worker)

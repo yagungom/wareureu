@@ -2,6 +2,7 @@
 import { CONFIG, RULES, DIFFICULTY } from './config.js';
 import { TAU, clamp, rand, choice, easeOutBack, formatNum } from './util.js';
 import { getSprite, spriteDrawSize, BOMB_SPARK, validateSprites, clearSpriteCache, loadItemSheet } from './sprites.js';
+import { CatchFx, isBig } from './catch-fx.js';
 import { getBackground, themeForStage, clearBackgroundCache, backgroundLost } from './stages.js';
 
 const FONT = 'Pretendard, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif';
@@ -16,6 +17,7 @@ export class Engine {
     this.difficulty = 'normal';
     this.state = 'title';
     this.items = []; this.parts = []; this.texts = []; this.booms = []; this.ambient = [];
+    this.fx = new CatchFx(this);
     this.retryTarget = null; this.retryProg = 0;
     this.cb = {};
     this.debug = false;
@@ -28,7 +30,7 @@ export class Engine {
   emit(name, ...a) { try { this.cb[name]?.(...a); } catch (e) { console.error(e); } }
 
   reset() {
-    this.items.length = 0; this.parts.length = 0; this.texts.length = 0; this.booms.length = 0;
+    this.items.length = 0; this.parts.length = 0; this.texts.length = 0; this.booms.length = 0; this.fx.clear();
     this.lives = RULES.LIVES; this.catches = 0; this.catchPoints = 0; this.combo = 0; this.bestCombo = 0;
     this.misses = 0; this.missPoints = 0; this.missCount = 0; this.missFlash = 0;
     this.lastCatchAt = -1e9; this.lastBombAt = -1e9;
@@ -64,6 +66,7 @@ export class Engine {
     for (const p of this.parts) { p.x *= kx; p.y *= ky; }
     for (const t of this.texts) { t.x *= kx; t.y *= ky; }
     for (const b of this.booms) { b.x *= kx; b.y *= ky; }
+    this.fx.resize(kx, ky);
     this.ambient.length = 0;
     this.W = W; this.H = H; this.cv.width = W; this.cv.height = H;
     this.prevBg = null; this.fade = 1;
@@ -317,16 +320,15 @@ export class Engine {
       this.bestCombo = Math.max(this.bestCombo, this.combo);
       const pts = RULES.CATCH_BASE + Math.min(this.combo - 1, RULES.COMBO_MAX_STEPS);
       this.catches++; this.catchPoints += pts;
-      it.state = 'caught'; it.st = 0;
-      this._burst(it.x, it.y, 14, ['#ffd93d', '#ffffff', '#ff8fab', '#7ae7c7']);
-      this.texts.push({ x: it.x, y: it.y - it.r, text: `+${pts}`, life: 0, max: 0.9, size: 56, color: '#fff' });
-      if (this.combo >= 3) this.texts.push({ x: it.x, y: it.y - it.r - 58, text: `콤보 ${this.combo}!`, life: 0, max: 0.9, size: 38, color: '#ffd93d' });
-      this.sound.catch(this.combo);
+      it.state = 'caught'; it.st = 0; it.fx = true;
+      this.fx.friend(it, this.combo, pts);
+      this.sound.catch(this.combo, isBig(this.combo));
+      if (this.input?.kind === 'touch') this._buzz(isBig(this.combo) ? [18, 40, 30] : 14);
     } else if (it.kind === 'heart') {
-      it.state = 'caught'; it.st = 0;
-      if (this.lives < RULES.LIVES) this.lives++;
-      this._burst(it.x, it.y, 16, ['#ff4d6d', '#ffb3c6', '#ffffff']);
-      this.texts.push({ x: it.x, y: it.y - it.r, text: '생명 +1', life: 0, max: 1, size: 50, color: '#ff8fab' });
+      it.state = 'caught'; it.st = 0; it.fx = true;
+      const gained = this.lives < RULES.LIVES;
+      if (gained) this.lives++;
+      this.fx.heart(it, gained);
       this.sound.heart();
     } else {
       it.state = 'boom'; it.st = 0;
@@ -342,6 +344,9 @@ export class Engine {
       }
     }
   }
+
+  // 폰 모드: 잡는 순간 손끝에 '톡' (안 되는 기기는 그냥 넘어감)
+  _buzz(ms) { try { navigator.vibrate?.(ms); } catch { /* noop */ } }
 
   // 친구를 놓침: 감점 + 콤보 끊김, 일정 수 놓치면 생명 −1
   _miss(it, now) {
@@ -395,6 +400,7 @@ export class Engine {
     }
   }
   _updateFx(dt) {
+    this.fx.update(dt);
     for (let i = this.parts.length - 1; i >= 0; i--) {
       const p = this.parts[i]; p.life += dt;
       if (p.life > p.max) { this.parts.splice(i, 1); continue; }
@@ -429,6 +435,7 @@ export class Engine {
     const c = this.ctx, W = this.W, H = this.H;
     c.save();
     if (this.shake > 0) c.translate(rand(-1, 1) * this.shake * 26, rand(-1, 1) * this.shake * 26);
+    this.fx.punch(c);
     if (this.prevBg && this.fade < 1) { c.drawImage(this.prevBg, 0, 0, W, H); c.globalAlpha = this.fade; }
     if (this.bg) c.drawImage(this.bg, 0, 0, W, H); else { c.fillStyle = '#1b1640'; c.fillRect(0, 0, W, H); }
     c.globalAlpha = 1;
@@ -437,8 +444,10 @@ export class Engine {
     const inp = this.input;
     const showPerson = this.state !== 'title' && inp?.kind === 'camera' && inp.hasFrame;
     if (showPerson) { inp.updatePerson?.(); c.drawImage(inp.person, 0, 0, W, H); }
+    this.fx.drawHits(c);
     if (showPerson && inp.poseOk) this._drawHands(c, now);
 
+    this.fx.drawWords(c);
     for (const it of this.items) this._drawItem(c, it, now);
     this._drawFx(c);
     if (inp?.kind === 'touch' && this.state !== 'title') this._drawTouch(c, now);
@@ -446,7 +455,8 @@ export class Engine {
 
     if (this.state === 'lobby') this._drawLobby(c, now);
     else if (this.state === 'countdown') this._drawCountdown(c);
-    if (this.state === 'play' || this.state === 'paused' || this.state === 'countdown' || this.state === 'over') this._drawHud(c, now);
+    if (this.hudShown) this._drawHud(c, now);
+    this.fx.drawTop(c);
     if (this.state === 'play' && this.absent) this._drawAbsent(c);
     if (inp?.kind === 'camera' && inp.close?.on && ['lobby', 'countdown', 'play'].includes(this.state) && !this.absent) this._drawTooClose(c, now);
     if (this.banner) this._drawBanner(c);
@@ -461,7 +471,7 @@ export class Engine {
     const spr = getSprite(it.sprite);
     let d = spriteDrawSize(it.r), alpha = 1;
     if (it.state === 'caught') { const k = it.st / 0.28; d *= 1 + k * 0.6; alpha = 1 - k; }
-    if (it.state === 'boom') return;
+    if (it.state === 'boom' || it.fx) return; // 잡은 친구는 catch-fx.js 가 그림
     c.save(); c.globalAlpha = alpha; c.translate(it.x, it.y); c.rotate(it.rot);
     if (it.kind === 'bomb') {
       const pulse = 0.5 + 0.5 * Math.sin(now / 90);
@@ -490,6 +500,7 @@ export class Engine {
       c.globalAlpha = p.type === 'smoke' ? k * 0.55 : k;
       c.fillStyle = p.color;
       if (p.type === 'star') { c.save(); c.translate(p.x, p.y); c.rotate(p.rot); this._star(c, 0, 0, p.size, p.size * 0.45); c.fill(); c.restore(); }
+      else if (p.type === 'paper') { c.save(); c.translate(p.x, p.y); c.rotate(p.rot); c.globalAlpha = Math.min(1, k * 2.5); c.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2); c.restore(); }
       else { c.beginPath(); c.arc(p.x, p.y, p.type === 'smoke' ? p.size * (1.4 - k * 0.4) : p.size * 0.5, 0, TAU); c.fill(); }
     }
     c.globalAlpha = 1;
@@ -538,8 +549,9 @@ export class Engine {
     if (vz.length !== hs.length) { vz.length = 0; for (const h of hs) vz.push({ x: h.x, y: h.y, r: h.r }); }
     else hs.forEach((h, i) => { const v = vz[i]; v.x += (h.x - v.x) * k; v.y += (h.y - v.y) * k; v.r = h.r; });
     for (const h of vz) {
-      c.fillStyle = 'rgba(255,255,255,0.16)'; c.beginPath(); c.arc(h.x, h.y, h.r, 0, TAU); c.fill();
-      c.lineWidth = 4 + pulse * 2; c.strokeStyle = 'rgba(255,217,61,0.9)'; c.stroke();
+      const g = this.fx.grip(h.x, h.y); // 잡은 손은 동그라미가 확 커졌다 돌아옴
+      c.fillStyle = `rgba(255,${Math.round(255 - 38 * g)},${Math.round(255 - 194 * g)},${0.16 + g * 0.4})`; c.beginPath(); c.arc(h.x, h.y, h.r * (1 + g * 0.35), 0, TAU); c.fill();
+      c.lineWidth = 4 + pulse * 2 + g * 8; c.strokeStyle = 'rgba(255,217,61,0.9)'; c.stroke();
       c.save(); c.translate(h.x, h.y); c.rotate(now / 600);
       c.fillStyle = '#ffd93d'; this._star(c, 0, 0, 14, 6); c.fill();
       c.restore();
@@ -549,7 +561,7 @@ export class Engine {
   _drawTouch(c, now) {
     for (const p of this.input.active) {
       if (!p.up && now - p.t > 1500) continue;
-      const R = this.input.R;
+      const g = this.fx.grip(p.x, p.y), R = this.input.R * (1 + g * 0.35);
       c.fillStyle = 'rgba(255,255,255,0.25)'; c.beginPath(); c.arc(p.x, p.y, R, 0, TAU); c.fill();
       c.lineWidth = 5; c.strokeStyle = 'rgba(255,255,255,0.9)'; c.stroke();
       c.fillStyle = '#ffd93d'; this._star(c, p.x, p.y, 18, 8); c.fill();
@@ -575,6 +587,16 @@ export class Engine {
     if (W >= H) return { s: W / ONE, two: false };
     return { s: Math.min(1, W / 760), two: true };
   }
+  get hudShown() { return ['play', 'paused', 'countdown', 'over'].includes(this.state); }
+  hudBottom() { const { s, two } = this.hudLayout(); return this.hudShown ? (two ? 14 + 132 + 14 + 112 : 14 + 132) * s : 0; }
+  // 잡은 친구가 들어갈 자리: 점수 숫자 / 방금 찬 하트 칸
+  hudSpot(what) {
+    const { s } = this.hudLayout();
+    if (what === 'score') return { x: (16 + 120) * s, y: (14 + 76) * s };
+    const hw = 68 * RULES.LIVES + 28;
+    return { x: this.W - (hw + 16 - 48 - (Math.max(1, this.lives) - 1) * 68) * s, y: (14 + 44) * s };
+  }
+  font(size, weight = 900) { return `${weight} ${size}px ${FONT}`; }
   _drawHud(c, now) {
     const { s, two } = this.hudLayout(), VW = this.W / s;
     const hw = 68 * RULES.LIVES + 28;
@@ -585,17 +607,22 @@ export class Engine {
     c.restore();
   }
   _hudScore(c, x, y) {
+    // 친구가 쏙 들어오면 통 커지면서 숫자가 올라감
+    const p = this.fx.scorePop, s = 1 + 0.12 * p * p;
+    c.save(); c.translate(x, y); c.scale(s, s); c.translate(-x, -y);
     this._panel(c, x, y, 330, 116, 26);
+    if (p > 0) { c.globalAlpha = p; c.lineWidth = 7; c.strokeStyle = '#ffc93c'; c.beginPath(); c.roundRect(x, y, 330, 116, 26); c.stroke(); c.globalAlpha = 1; }
     this._text(c, '점수', x + 26, y + 36, 28, '#4f6489', 'left', 800);
-    this._text(c, formatNum(this.score), x + 26, y + 84, 58, INK, 'left');
+    this._text(c, formatNum(Math.max(0, this.score - this.fx.waitingPoints)), x + 26, y + 84, 58, p > 0.25 ? '#f07a00' : INK, 'left');
     if (this.combo >= 2 && this.state === 'play') this._text(c, `콤보 x${this.combo}`, x + 314, y + 36, 28, '#ff6b6b', 'right', 900);
+    c.restore();
   }
   _hudLives(c, x0, y0, hw, now) {
     const step = 68;
     this._panel(c, x0, y0, hw, 132, 26);
     for (let i = 0; i < RULES.LIVES; i++) {
-      const x = x0 + 48 + i * step, y = y0 + 44, on = i < this.lives;
-      const s = on && i === this.lives - 1 && this.lives <= 2 ? 1 + 0.08 * Math.sin(now / 120) : 1;
+      const x = x0 + 48 + i * step, y = y0 + 44, on = i < this.lives - this.fx.waitingHearts;
+      const s = (on && i === this.lives - 1 && this.lives <= 2 ? 1 + 0.08 * Math.sin(now / 120) : 1) + (i === this.lives - 1 ? this.fx.heartPop * 0.45 : 0);
       this._heart(c, x, y, 31 * s, on ? '#ff4d6d' : 'rgba(120,110,140,0.35)');
     }
     // 놓침 칸: 다 차면 생명 −1
